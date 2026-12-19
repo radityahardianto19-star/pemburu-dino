@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pemburu Dino AR</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b3a5c">
+<link rel="icon" href="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Sauropod/3D/sauropod_3d.png">
+<style>html,body{margin:0;height:100%;background:#123344;color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center}</style>
+</head>
+<body>
+<div id="m">Memuat Pemburu Dino...</div>
+<script>
+var API='https://script.google.com/macros/s/AKfycbx8CDonhkNF78_-XZO5pOWVhTM0smZqZforZM761dmBTyYUVwjWFTfNRtNoMhR3jyRCcw/exec';
+function run(t){document.open();document.write(t);document.close()}
+fetch(API+'?api=game').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){if(t.indexOf('<html')<0)throw 0;try{localStorage.setItem('pd_src',t)}catch(e){}run(t)}).catch(function(){var c='';try{c=localStorage.getItem('pd_src')||''}catch(e){}if(c)run(c);else document.getElementById('m').textContent='Perlu koneksi internet untuk membuka game pertama kali.'});
+</script>
+</body>
+</html>
