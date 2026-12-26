@@ -25,11 +25,11 @@ const PL = [
 ];
 const img = (p, w) => WM + p.h + '/' + p.file + '/' + w + 'px-' + p.file;
 const AN = {
-  beo: { e: '🦜', n: 'Burung Beo', m: 'parrot', fly: 1, size: 0.75, fact: 'Burung beo pintar meniru suara!' },
-  bangau: { e: '🕊️', n: 'Bangau', m: 'stork', fly: 1, size: 1.6, fact: 'Bangau punya kaki panjang dan bisa terbang sangat jauh.' },
-  flamingo: { e: '🦩', n: 'Flamingo', m: 'flamingo', fly: 1, size: 1.6, fact: 'Flamingo berwarna merah muda karena makanannya, dan suka berdiri dengan satu kaki.' },
+  beo: { e: '🦜', n: 'Burung Beo', m: 'parrot', fly: 1, size: 1.3, fact: 'Burung beo pintar meniru suara!' },
+  bangau: { e: '🕊️', n: 'Bangau', m: 'stork', fly: 1, size: 2.2, fact: 'Bangau punya kaki panjang dan bisa terbang sangat jauh.' },
+  flamingo: { e: '🦩', n: 'Flamingo', m: 'flamingo', fly: 1, size: 2.2, fact: 'Flamingo berwarna merah muda karena makanannya, dan suka berdiri dengan satu kaki.' },
   kuda: { e: '🐴', n: 'Kuda', m: 'horse', fly: 0, size: 1.7, fact: 'Kuda bisa tidur sambil berdiri!' },
-  rubah: { e: '🦊', n: 'Rubah', m: 'fox', fly: 0, size: 1.1, fact: 'Rubah punya telinga tajam untuk mendengar suara yang sangat kecil.' },
+  rubah: { e: '🦊', n: 'Rubah', m: 'fox', fly: 0, size: 1.25, fact: 'Rubah punya telinga tajam untuk mendengar suara yang sangat kecil.' },
 };
 const SAVE = 'dunia_v2';
 const S = C.load(SAVE, { done: {}, photos: {} });
@@ -102,9 +102,9 @@ function placeAnimals(p) {
     const A = AN[k], g = models[A.m]; if (!g) return;
     const o = fit(g, A.size, k === 'kuda');
     o.traverse(m => { if (m.isMesh) m.material = m.material.clone(); });
-    const ang = (base + i * 120 + rnd(-25, 25)) * D2R, dist = A.fly ? rnd(13, 18) : rnd(11, 15);
+    const ang = (base + i * 120 + rnd(-25, 25)) * D2R, dist = A.fly ? rnd(7, 10) : rnd(6.5, 9);
     const hx = Math.sin(ang) * dist, hz = -Math.cos(ang) * dist;
-    const hy = A.fly ? rnd(1.5, 5) : -EYE;
+    const hy = A.fly ? rnd(0.6, 2.6) : -EYE;
     o.position.set(hx, hy, hz);
     if (!A.fly) { const sh = new THREE.Mesh(new THREE.PlaneGeometry(A.size * 1.1, A.size * 1.1), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; o.add(sh); }
     pScene.add(o);
@@ -270,8 +270,8 @@ function loop() {
     hidden.forEach(h => {
       h.ph += dt;
       if (h.away) { h.away += dt; h.o.position.y += dt * (h.A.fly ? 3 : 0); if (!h.A.fly) { h.o.position.x += Math.sin(h.ang) * dt * 3; h.o.position.z -= Math.cos(h.ang) * dt * 3; } h.o.traverse(m => { if (m.material) { m.material.transparent = true; m.material.opacity = Math.max(0, 1 - h.away / 2.5); } }); if (h.away > 2.6) h.o.visible = false; return; }
-      if (h.A.fly) { const r = 2.6; h.o.position.set(h.hx + Math.cos(h.ph * 0.5) * r, h.hy + Math.sin(h.ph * 1.3) * 0.5, h.hz + Math.sin(h.ph * 0.5) * r); h.o.rotation.y = -h.ph * 0.5 + Math.PI; }
-      else { const s = Math.sin(h.ph * 0.25) * 2.2; const tx = Math.cos(h.ang); const tz = Math.sin(h.ang); h.o.position.set(h.hx + tx * s, h.hy, h.hz + tz * s); h.o.rotation.y = Math.atan2(tx, tz) * 1 + (Math.cos(h.ph * 0.25) > 0 ? 0 : Math.PI); }
+      if (h.A.fly) { const r = 1.6; h.o.position.set(h.hx + Math.cos(h.ph * 0.5) * r, h.hy + Math.sin(h.ph * 1.3) * 0.5, h.hz + Math.sin(h.ph * 0.5) * r); h.o.rotation.y = -h.ph * 0.5 + Math.PI; }
+      else { const s = Math.sin(h.ph * 0.25) * 1.6; const tx = Math.cos(h.ang); const tz = Math.sin(h.ang); h.o.position.set(h.hx + tx * s, h.hy, h.hz + tz * s); h.o.rotation.y = Math.atan2(tx, tz) * 1 + (Math.cos(h.ph * 0.25) > 0 ? 0 : Math.PI); }
     });
     // petunjuk arah bila lama belum ketemu
     findT += dt; const rest = hidden.filter(h => !h.found);
