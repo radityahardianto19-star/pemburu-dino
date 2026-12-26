@@ -29,3 +29,6 @@ milik pembuatnya dengan lisensi masing-masing.
 - Three.js, MediaPipe, dan PeerJS dipakai sesuai lisensinya.
 
 Nama tempat dan usaha yang tampil hanya sebagai suasana kota dan bukan kerja sama resmi.
+
+
+Tekstur atap, plester, kulit pohon, seng, rumput, aspal, langit, dan buah hasil pindai: ambientCG (CC0).

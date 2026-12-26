@@ -1,39 +1,71 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jagoan Kota di TV</title>
 <style>html,body{margin:0;height:100%;background:#06121a;color:#fff;font-family:sans-serif;text-align:center}
-#wait{display:flex;flex-direction:column;justify-content:center;align-items:center;height:100%}
-#code{font-size:14vw;font-weight:800;letter-spacing:1vw;color:#ffd21f;margin:2vh}
+.page{display:none;flex-direction:column;justify-content:center;align-items:center;height:100%}
+#wait{display:flex}
+#code,#number{font-size:14vw;font-weight:800;letter-spacing:1vw;color:#ffd21f;margin:2vh}#number{font-size:17vw}
 p{font-size:2.6vw;margin:1vh 4vw}video{display:none;width:100%;height:100%;object-fit:contain;background:#000}
-#sound{display:none;position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);font-size:2.4vw;padding:1.5vh 4vw;border:0;border-radius:40px;background:#19d3ff;font-weight:700}</style></head>
+button{font-size:2.6vw;padding:1.6vh 4vw;margin:1vh 1.5vw;border:.5vw solid transparent;border-radius:6vw;font-weight:700;background:#ffffff2b;color:#fff}
+button:focus{border-color:#ffd21f;outline:none}#yes{background:#22b566}#yes:disabled{opacity:.45}
+#forget{font-size:1.6vw;padding:.8vh 2vw}#sound{display:none;position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);background:#19d3ff;color:#001}</style></head>
 <body>
-<div id="wait"><h1>JAGOAN KOTA di TV</h1><p>Di laptop, tekan <b>📺 Sambungkan TV</b> lalu ketik kode ini:</p><div id="code">······</div><p id="info">Menyiapkan…</p></div>
+<div id="wait" class="page"><h1>JAGOAN KOTA di TV</h1><p>Di laptop, tekan <b>📺 Sambungkan TV</b> lalu ketik kode ini:</p><div id="code">······</div><p id="info" role="status">Menyiapkan…</p><button id="forget" style="display:none">Lupakan semua laptop</button></div>
+<div id="ask" class="page"><h1>Laptop baru ingin tersambung</h1><p>Apakah angka di layar laptop Anda sama dengan ini?</p><div id="number"></div><div><button id="yes">✔ Izinkan</button><button id="no">✖ Tolak</button></div><p>Kalau bukan Anda yang menyambungkan, pilih Tolak.</p></div>
 <video id="screen" autoplay playsinline muted></video>
 <button id="sound">🔊 Nyalakan suara (tekan OK)</button>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id), video=$('screen');
-let call=null;
-function idle(text){call=null; video.srcObject=null; video.style.display='none'; $('sound').style.display='none'; $('wait').style.display='flex'; $('info').textContent=text;}
+let call=null, asking=null, allowed=null, known=[];   // allowed: the one connection that may send a picture now
+const refused={};
+try{known=JSON.parse(localStorage.getItem('jagoanLaptop2')||'[]');}catch{}
+if(!Array.isArray(known)) known=[];
+const keep=()=>{try{localStorage.setItem('jagoanLaptop2',JSON.stringify(known.slice(-8)));}catch{}};
+function page(id){for(const p of['wait','ask']) $(p).style.display=p===id?'flex':'none'; $('forget').style.display=known.length?'':'none';}
+function idle(text){call=null; allowed=null; video.srcObject=null; video.style.display='none'; $('sound').style.display='none'; if(!asking) page('wait'); $('info').textContent=text;}
+function answer(yes,late){
+  const a=asking; if(!a) return; asking=null; clearTimeout(a.timer); page('wait');
+  if(yes){known.push(a.id); keep(); page('wait'); allowed=a.talk; a.talk.send('boleh'); $('info').textContent='Diizinkan. Menunggu gambar…';}
+  else{if(!late) refused[a.id]=true; a.talk.send('tidak'); setTimeout(()=>a.talk.close(),500); $('info').textContent='Ditolak. Menunggu laptop…';}
+}
+function hello(talk){
+  let said=false;
+  talk.on('data',d=>{
+    if(said||!d||typeof d!=='object'||!/^[0-9a-f]{32}$/.test(d.id)||!/^\d\d$/.test(d.number)) return; said=true;
+    if(refused[d.id]) return talk.send('tidak');
+    if(call||asking||(allowed&&allowed.open)) return talk.send('sibuk');   // one laptop at a time
+    if(known.includes(d.id)){allowed=talk; talk.send('boleh'); $('info').textContent='Laptop dikenal. Menunggu gambar…'; return;}
+    asking={talk,id:d.id,timer:setTimeout(()=>answer(false,true),50000)}; talk.send('tanya');
+    $('number').textContent=d.number; page('ask');
+    $('yes').disabled=true; setTimeout(()=>{$('yes').disabled=false; if(asking) $('yes').focus();},1500);   // no accidental OK
+  });
+  talk.on('close',()=>{if(asking&&asking.talk===talk){clearTimeout(asking.timer); asking=null; page('wait'); $('info').textContent='Menunggu laptop…';} if(allowed===talk){if(call) call.close(); idle('Terputus. Menunggu laptop…');}});
+}
 function start(){
   if(!window.Peer||!window.RTCPeerConnection){$('info').textContent='TV ini belum bisa. Pakai kabel HDMI atau AirPlay.'; return;}
   const n=new Uint32Array(1); crypto.getRandomValues(n);
   let code=''; try{code=localStorage.getItem('jagoanKode')||'';}catch{}
   if(!/^\d{6}$/.test(code)) code=String(100000+n[0]%900000);
   const peer=new Peer('jagoankota-tv-'+code, window.PEER_OPTIONS||{});
-  peer.on('open',()=>{try{localStorage.setItem('jagoanKode',code);}catch{} $('code').textContent=code; $('info').textContent='Menunggu laptop…';});
+  peer.on('open',()=>{try{localStorage.setItem('jagoanKode',code);}catch{} $('code').textContent=code; if(!call) $('info').textContent='Menunggu laptop…';});
+  peer.on('connection',hello);
   peer.on('call',c=>{
-    if(call){c.close(); return;}   // one laptop at a time
+    if(call||!allowed||c.peer!==allowed.peer){c.close(); return;}   // only the laptop that was allowed
     call=c; c.answer();
-    c.on('stream',s=>{video.srcObject=s; video.muted=true; video.play().catch(()=>{}); video.style.display='block'; $('wait').style.display='none';
+    c.on('stream',s=>{if(call!==c) return; video.srcObject=s; video.muted=true; video.play().catch(()=>{}); video.style.display='block'; page('');
       if(s.getAudioTracks().length){$('sound').style.display='block'; $('sound').focus();}
-      s.getVideoTracks()[0].onended=()=>idle('Terputus. Menunggu laptop…');});
-    c.on('close',()=>idle('Terputus. Menunggu laptop…'));
-    c.peerConnection?.addEventListener('connectionstatechange',()=>{if(['failed','disconnected','closed'].includes(c.peerConnection.connectionState)) idle('Terputus. Menunggu laptop…');});
+      s.getVideoTracks()[0].onended=()=>{if(call===c) idle('Terputus. Menunggu laptop…');};});
+    c.on('close',()=>{if(call===c) idle('Terputus. Menunggu laptop…');});
+    c.peerConnection?.addEventListener('connectionstatechange',()=>{if(call===c&&['failed','disconnected','closed'].includes(c.peerConnection.connectionState)) idle('Terputus. Menunggu laptop…');});
   });
   peer.on('disconnected',()=>setTimeout(()=>peer.destroyed||peer.reconnect(),2000));
   peer.on('error',e=>{if(e.type==='unavailable-id'){try{localStorage.removeItem('jagoanKode');}catch{} peer.destroy(); start();} else if(!call) $('info').textContent='Sambungan bermasalah ('+e.type+'). Periksa internet TV.';});
 }
+$('yes').onclick=()=>answer(true);
+$('no').onclick=()=>answer(false);
+$('forget').onclick=()=>{known=[]; keep(); page('wait'); $('info').textContent='Semua laptop dilupakan.';};
 $('sound').onclick=()=>{video.muted=false; video.play(); $('sound').style.display='none';};
-start();
+addEventListener('keydown',e=>{if(asking&&(e.key==='ArrowLeft'||e.key==='ArrowRight')) $(document.activeElement===$('yes')?'no':'yes').focus();});
+page('wait'); start();
 </script>
 </body></html>
