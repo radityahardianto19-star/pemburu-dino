@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jagoan Kota di TV</title>
+<style>html,body{margin:0;height:100%;background:#06121a;color:#fff;font-family:sans-serif;text-align:center}
+#wait{display:flex;flex-direction:column;justify-content:center;align-items:center;height:100%}
+#code{font-size:14vw;font-weight:800;letter-spacing:1vw;color:#ffd21f;margin:2vh}
+p{font-size:2.6vw;margin:1vh 4vw}video{display:none;width:100%;height:100%;object-fit:contain;background:#000}
+#sound{display:none;position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);font-size:2.4vw;padding:1.5vh 4vw;border:0;border-radius:40px;background:#19d3ff;font-weight:700}</style></head>
+<body>
+<div id="wait"><h1>JAGOAN KOTA di TV</h1><p>Di laptop, tekan <b>📺 Sambungkan TV</b> lalu ketik kode ini:</p><div id="code">······</div><p id="info">Menyiapkan…</p></div>
+<video id="screen" autoplay playsinline muted></video>
+<button id="sound">🔊 Nyalakan suara (tekan OK)</button>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), video=$('screen');
+let call=null;
+function idle(text){call=null; video.srcObject=null; video.style.display='none'; $('sound').style.display='none'; $('wait').style.display='flex'; $('info').textContent=text;}
+function start(){
+  if(!window.Peer||!window.RTCPeerConnection){$('info').textContent='TV ini belum bisa. Pakai kabel HDMI atau AirPlay.'; return;}
+  const n=new Uint32Array(1); crypto.getRandomValues(n);
+  let code=''; try{code=localStorage.getItem('jagoanKode')||'';}catch{}
+  if(!/^\d{6}$/.test(code)) code=String(100000+n[0]%900000);
+  const peer=new Peer('jagoankota-tv-'+code, window.PEER_OPTIONS||{});
+  peer.on('open',()=>{try{localStorage.setItem('jagoanKode',code);}catch{} $('code').textContent=code; $('info').textContent='Menunggu laptop…';});
+  peer.on('call',c=>{
+    if(call){c.close(); return;}   // one laptop at a time
+    call=c; c.answer();
+    c.on('stream',s=>{video.srcObject=s; video.muted=true; video.play().catch(()=>{}); video.style.display='block'; $('wait').style.display='none';
+      if(s.getAudioTracks().length){$('sound').style.display='block'; $('sound').focus();}
+      s.getVideoTracks()[0].onended=()=>idle('Terputus. Menunggu laptop…');});
+    c.on('close',()=>idle('Terputus. Menunggu laptop…'));
+    c.peerConnection?.addEventListener('connectionstatechange',()=>{if(['failed','disconnected','closed'].includes(c.peerConnection.connectionState)) idle('Terputus. Menunggu laptop…');});
+  });
+  peer.on('disconnected',()=>setTimeout(()=>peer.destroyed||peer.reconnect(),2000));
+  peer.on('error',e=>{if(e.type==='unavailable-id'){try{localStorage.removeItem('jagoanKode');}catch{} peer.destroy(); start();} else if(!call) $('info').textContent='Sambungan bermasalah ('+e.type+'). Periksa internet TV.';});
+}
+$('sound').onclick=()=>{video.muted=false; video.play(); $('sound').style.display='none';};
+start();
+</script>
+</body></html>
