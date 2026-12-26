@@ -127,6 +127,8 @@ THREE.ShaderChunk.envmap_physical_pars_fragment=THREE.ShaderChunk.envmap_physica
 THREE.ShaderChunk.project_vertex=THREE.ShaderChunk.project_vertex.replace('gl_Position = projectionMatrix * mvPosition;',
   'if(projectionMatrix[2][3]<-0.5){float bd=max(0.0,-mvPosition.z-14.0); mvPosition.x+=uBend*bd*bd;}\ngl_Position = projectionMatrix * mvPosition;');
 THREE.Material.prototype.onBeforeCompile=function(shader){shader.uniforms.uBend=bend; shader.uniforms.uEnv=envPower; shader.vertexShader='uniform float uBend;\n'+shader.vertexShader; if(this.isMeshStandardMaterial) shader.fragmentShader='uniform float uEnv;\n'+shader.fragmentShader;};
+const plainClone=THREE.Material.prototype.clone;   // a copied surface keeps its special look
+THREE.Material.prototype.clone=function(){const m=plainClone.call(this); if(Object.hasOwn(this,'onBeforeCompile')) m.onBeforeCompile=this.onBeforeCompile; return m;};
 const renderer = new THREE.WebGLRenderer({canvas:$('game'), antialias:false, powerPreference:'high-performance'});
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -245,7 +247,7 @@ const glow=mat(0x22eaff,{emissive:0x22eaff,emissiveIntensity:1.5}), dark=mat(0x1
 const shield=new THREE.Mesh(new THREE.SphereGeometry(1.5,32,24),new THREE.MeshBasicMaterial({color:0x44ddff,transparent:true,opacity:.22,depthWrite:false}));
 shield.position.y=1.4; shield.visible=false; hero.add(shield);
 // Every model and picture is its own small file (or sits inside this page in the one-file version).
-const load={total:3308611,got:0};
+const load={total:2973565,got:0};
 function progress(n){load.got+=n; if(!load.total||window.__game) return; const k=Math.min(99,Math.round(load.got/load.total*100)); $('status').textContent=`Memuat kota… ${k}%`; $('loadbar').firstChild.style.width=k+'%';}
 async function bytes(name,first=true){
   const el=document.getElementById('as-'+name);
@@ -253,7 +255,7 @@ async function bytes(name,first=true){
   for(let turn=0;;turn++){
     let got=0;
     try{
-      const r=await fetch('a/'+name+'?v=841f17ff'); if(!r.ok) throw new Error(name+' '+r.status);
+      const r=await fetch('a/'+name+'?v=178b2937'); if(!r.ok) throw new Error(name+' '+r.status);
       const reader=r.body.getReader(), list=[];
       for(;;){const {done,value}=await reader.read(); if(done)break; list.push(value); got+=value.length; if(first)progress(value.length);}
       const out=new Uint8Array(got); let at=0; for(const b of list){out.set(b,at); at+=b.length;} return out;
@@ -325,10 +327,10 @@ casual.animations=retarget(soldier,casual,['Run','Walk','Idle']);
 male.scene.traverse(o=>{if(o.isBone&&!o.name.startsWith('mixamorig'))o.name='mixamorig'+o.name;});   // same skeleton, different names
 male.animations=retarget(soldier,male,['Run','Walk','Idle']);
 // the sample's suit is skin-coloured, so it is recoloured into a shirt and trousers
-const suit={Wolf3D_Outfit_Top:0x3d6fa8,Wolf3D_Outfit_Bottom:0x3a3f4a,Wolf3D_Outfit_Footwear:0x8a8a8a,Wolf3D_Headwear:0xb0b0b0};
+const suit={Wolf3D_Outfit_Top:0x2f5684,Wolf3D_Outfit_Bottom:0x3a3f4a,Wolf3D_Outfit_Footwear:0x8a8a8a,Wolf3D_Headwear:0xb0b0b0};
 male.scene.traverse(o=>{const c=o.isMesh&&suit[o.material.name]; if(!c)return; const old=o.material.map, cv=document.createElement('canvas'); cv.width=cv.height=512;
   const x=cv.getContext('2d'); x.filter='grayscale(1) brightness(1.45)'; x.drawImage(old.image,0,0,512,512);
-  const t=new THREE.CanvasTexture(cv); t.flipY=old.flipY; t.colorSpace=THREE.SRGBColorSpace; o.material.map=t; o.material.color.set(c);});
+  const t=new THREE.CanvasTexture(cv); t.flipY=old.flipY; t.colorSpace=THREE.SRGBColorSpace; o.material.map=t; o.material.color.set(c); o.material.normalScale?.set(1.6,1.6); o.material.envMapIntensity=.45;});
 // Builds the playable character; every one gets arms and legs that can copy the player.
 async function wearAvatar(type){
   const k={robot:'robot',dino:'rex'}[type];
@@ -455,7 +457,27 @@ function realRex(g){
 const KINDS={rex:3.8,raptor:2.3,trike:2.5,stego:2.8,para:3,apato:5};   // height in metres
 const dinoModels={};
 // Dinosaurs and the robot come after the first picture is on screen, one at a time.
+let scaleTex=null;
+function reptile(m,size){
+  m.roughness=.62; m.metalness=0; m.envMapIntensity=.75;
+  m.onBeforeCompile=sh=>{
+    Object.assign(sh.uniforms,{uBend:bend,uEnv:envPower,uScale:{value:scaleTex},uGrain:{value:plasterTex},uSize:{value:size}});
+    sh.vertexShader='uniform float uBend,uSize; varying vec3 vS,vO;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvS=position*uSize; vO=normal;');
+    sh.fragmentShader='uniform float uEnv; uniform sampler2D uScale,uGrain; varying vec3 vS,vO; float bumpH;\n'+sh.fragmentShader
+      .replace('#include <map_fragment>',`#include <map_fragment>
+        vec3 bw=pow(abs(normalize(vO)),vec3(5.)); bw/=bw.x+bw.y+bw.z;
+        #define TRI(t,k) (texture2D(t,vS.zy*k).r*bw.x+texture2D(t,vS.xz*k).r*bw.y+texture2D(t,vS.xy*k).r*bw.z)
+        float big=TRI(uScale,.55), fine=TRI(uScale,1.7), blot=TRI(uGrain,.16), blot2=TRI(uGrain,.45); bumpH=big*.7+fine*.3;
+        diffuseColor.rgb*=mix(.5,1.12,bumpH)*mix(.62,1.1,smoothstep(.62,.95,blot))*mix(.85,1.08,blot2); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.95,.72),.6);`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        {vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition), r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1); float near=smoothstep(30.,4.,vViewPosition.z);
+         vec3 gr=sign(det)*(dFdx(bumpH)*r1+dFdy(bumpH)*r2)*.05*near; normal=normalize(abs(det)*normal-gr);}`)
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        roughnessFactor=mix(.85,.5,bumpH);`);
+  };
+}
 async function addDino(k){
+  scaleTex||=await photo('scales',1,1,false,false);
   const g=await loadModel(k,false);
   if(k==='rex'){dinoModels.rex=realRex(g);return;}
   g.scene.traverse(o=>{if(!o.isMesh)return; o.castShadow=true; o.frustumCulled=false;
@@ -463,6 +485,8 @@ async function addDino(k){
   g.scene.updateMatrixWorld(true);
   subdivide(g.scene,2);
   g.fit=KINDS[k]/new THREE.Box3().setFromObject(g.scene).getSize(new THREE.Vector3()).y;
+  g.scene.traverse(o=>{if(!o.isMesh)return; o.geometry.computeBoundingBox(); const s=o.geometry.boundingBox.getSize(new THREE.Vector3()), w=new THREE.Box3().setFromObject(g.scene).getSize(new THREE.Vector3());
+    reptile(o.material,Math.max(w.x,w.y,w.z)*g.fit/Math.max(s.x,s.y,s.z)*1.5);});
   dinoModels[k]=g;
 }
 const wanted={};
@@ -562,10 +586,12 @@ function modelDino(kind){
 }
 function dino(kind){
   if(kind!=='ptero') return modelDino(kind);
-  const g=(protos[kind]??=buildDino(kind)).clone();
+  if(!protos[kind]){const o=buildDino(kind); if(!scaleTex) return finish(o.clone()); o.traverse(c=>{if(c.isMesh&&!c.material.transparent){c.material=c.material.clone(); reptile(c.material,1.3);}}); protos[kind]=o;}
+  return finish(protos[kind].clone());
+  function finish(g){
   g.userData.legs=g.children.filter(c=>c.name==='leg');
-  if(kind==='ptero') g.userData.wings=g.children.filter(c=>c.name==='wing');
-  return g;
+  g.userData.wings=g.children.filter(c=>c.name==='wing');
+  return g;}
 }
 function animateDino(d,t){
   if(d.userData.mixer) return;
@@ -2791,7 +2817,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!S.paused&
 addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return; if(autoPaused&&S.paused){S.paused=false; say('LANJUT',.8);} autoPaused=false;});
 tidyMenu();
 tvSetup();
-window.__game={roadCar,roadMotor,becak,gerobak,stall,TIERS,setTier,get tier(){return tier;},get drawn(){return drawn;},lastPass,get ch(){return ch;},CHALLENGE,startChallenge,wearAvatar,need,haveMonster,renderer,scene,get squat(){return squat;},get session(){return S.session;},ready,toMenu,restartAll,restartLevel,togglePause,strike,get music(){return music;},save,SHOP,showProgress,bank,hurt,startTutor,endTutor,get lesson(){return lesson;},spawnFork,spawnObstacle,takeQuest,bend,nextMonster,startLevel,dinoModels,capture,shout,makeAvatar,choice,get avatar(){return avatar;},spawnWeapon,spawnQuest,startCamera,things:()=>things,isMoving,hear,hero,S,reset,startBoss,setTheme,punch,readPose,jump,slide,get boss(){return boss;},setBase:b=>base=b};
+window.__game={dino,roadCar,roadMotor,becak,gerobak,stall,TIERS,setTier,get tier(){return tier;},get drawn(){return drawn;},lastPass,get ch(){return ch;},CHALLENGE,startChallenge,wearAvatar,need,haveMonster,renderer,scene,get squat(){return squat;},get session(){return S.session;},ready,toMenu,restartAll,restartLevel,togglePause,strike,get music(){return music;},save,SHOP,showProgress,bank,hurt,startTutor,endTutor,get lesson(){return lesson;},spawnFork,spawnObstacle,takeQuest,bend,nextMonster,startLevel,dinoModels,capture,shout,makeAvatar,choice,get avatar(){return avatar;},spawnWeapon,spawnQuest,startCamera,things:()=>things,isMoving,hear,hero,S,reset,startBoss,setTheme,punch,readPose,jump,slide,get boss(){return boss;},setBase:b=>base=b};
 </script>
 </body>
 </html>
