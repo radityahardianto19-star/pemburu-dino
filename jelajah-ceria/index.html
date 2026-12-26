@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Jelajah Dunia Ceria - Hardianto Family Studio</title>
+<meta name="description" content="Game 3D untuk anak 4-7 tahun: jaga hutan dan jelajahi tempat-tempat nyata di dunia.">
+<meta property="og:title" content="Jelajah Dunia Ceria">
+<meta property="og:description" content="Jaga hutan bersama Rubah Kecil dan jelajahi tempat nyata di seluruh dunia!">
+<meta name="theme-color" content="#24452a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<style>
+html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 0%,#3a6e40,#0d1f10 75%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));box-sizing:border-box;min-height:100vh}
+h1{margin:6px 0 0;font-weight:900;font-size:clamp(28px,6vw,46px);letter-spacing:1px;text-shadow:0 4px 18px rgba(0,0,0,.5);text-align:center}
+.sub{font-size:12px;letter-spacing:4px;opacity:.75;margin:4px 0 22px}
+.wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;width:min(900px,100%)}
+a.g{position:relative;display:block;height:clamp(200px,34vh,300px);border-radius:28px;overflow:hidden;background:#123 center/cover;box-shadow:0 14px 40px rgba(0,0,0,.5);border:4px solid rgba(255,255,255,.85);color:#fff;text-decoration:none;transition:transform .15s}
+a.g:active{transform:scale(.97)}
+a.g .t{position:absolute;left:0;right:0;bottom:0;padding:40px 18px 16px;background:linear-gradient(transparent,rgba(0,0,0,.82))}
+a.g b{display:block;font-size:clamp(24px,4.2vw,32px);font-weight:900}
+a.g span{font-size:15px;font-weight:600;opacity:.92}
+a.g i{position:absolute;top:14px;left:14px;font-style:normal;font-size:44px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+a.g em{position:absolute;top:16px;right:16px;font-style:normal;background:#ffd54f;color:#4e2a00;font-weight:900;font-size:14px;padding:6px 12px;border-radius:14px}
+.foot{margin-top:auto;padding-top:26px;font-size:12px;opacity:.6;text-align:center;line-height:1.7}
+.foot a{color:#fff}
+</style>
+</head>
+<body>
+<h1>🌳 Jelajah Dunia Ceria</h1>
+<div class="sub">HARDIANTO FAMILY STUDIO</div>
+<div class="wrap">
+  <a class="g" href="hutan/" style="background-image:url('assets/cover-hutan.webp')"><i>🦊</i><em id="pH"></em><div class="t"><b>Penjaga Hutan</b><span>Jadi Rubah Kecil dan bantu teman-teman hewan</span></div></a>
+  <a class="g" href="dunia/" style="background-image:url('https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Mutianyu_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg/960px-Mutianyu_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg'),linear-gradient(#1b4f8a,#081a33)"><i>🌍</i><em id="pD"></em><div class="t"><b>Jelajah Dunia</b><span>Kunjungi tempat-tempat nyata dan potret hewannya</span></div></a>
+</div>
+<div class="foot">Untuk anak 4–7 tahun · Main ditemani orang tua lebih seru<br><a href="KREDIT.md">Kredit aset</a> · <a href="https://radityahardianto19-star.github.io/petualangan-hutan/">Versi lama</a></div>
+<script>
+try{var h=JSON.parse(localStorage.getItem('hutan_v2')||'{}'),d=JSON.parse(localStorage.getItem('dunia_v2')||'{}');
+var nf=Object.keys(h.friends||{}).length,nd=Object.keys(d.done||{}).length;
+if(nf)document.getElementById('pH').textContent='⭐ '+nf+'/4 teman';if(nd)document.getElementById('pD').textContent='🛂 '+nd+'/11 tempat';}catch(e){}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
+</body>
+</html>

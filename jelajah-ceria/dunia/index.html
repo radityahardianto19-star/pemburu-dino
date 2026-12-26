@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Jelajah Dunia - Jelajah Dunia Ceria</title>
+<meta name="theme-color" content="#081a33">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌍%3C/text%3E%3C/svg%3E">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#020814;touch-action:none;user-select:none;-webkit-user-select:none;font-family:system-ui,sans-serif;color:#fff}
+canvas{display:block}
+.bar{position:fixed;top:max(10px,env(safe-area-inset-top));display:flex;gap:8px;z-index:10}
+#tl{left:max(10px,env(safe-area-inset-left))}#tr{right:max(10px,env(safe-area-inset-right))}
+#title{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:900 clamp(20px,3.4vw,30px) system-ui;text-shadow:0 3px 12px rgba(0,0,0,.7);z-index:9;white-space:nowrap;pointer-events:none}
+#cards{position:fixed;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:10px;overflow-x:auto;padding:6px 14px 10px;z-index:10;scroll-snap-type:x mandatory;touch-action:pan-x}
+#cards::-webkit-scrollbar{display:none}
+.card{flex:0 0 auto;width:132px;height:112px;border-radius:18px;position:relative;overflow:hidden;background:#1d2d44 center/cover;box-shadow:0 6px 18px rgba(0,0,0,.5);border:3px solid rgba(255,255,255,.75);scroll-snap-align:start;cursor:pointer}
+.card span{position:absolute;left:0;right:0;bottom:0;padding:18px 6px 6px;font:800 14px/1.15 system-ui;background:linear-gradient(transparent,rgba(0,0,0,.8));text-align:center}
+.card i{position:absolute;top:6px;right:6px;font-style:normal;font-size:26px;filter:drop-shadow(0 2px 3px #000)}
+.card.done{border-color:#ffd54f}
+.pin{position:fixed;z-index:8;transform:translate(-50%,-100%);font:800 13px system-ui;background:rgba(255,255,255,.92);color:#123;padding:5px 9px;border-radius:12px;white-space:nowrap;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.pin::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:rgba(255,255,255,.92);border-bottom:0}
+.pin.done{background:#ffd54f}
+.pin span{display:none}.pin.full span{display:inline}.pin b{font-size:16px}
+#pano-ui{display:none}
+#found{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:10px;z-index:10}
+#found div{width:58px;height:58px;border-radius:50%;background:rgba(0,0,0,.45);border:3px dashed rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font-size:30px}
+#found div.ok{background:rgba(255,236,150,.92);border:3px solid #fff}
+#edge{position:fixed;width:70px;height:70px;margin:-35px;z-index:9;pointer-events:none;display:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30;transition:opacity .45s}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:25;transition:opacity .6s}
+.modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
+.modal .c{background:#fffdf3;color:#2a2a2a;border-radius:26px;padding:22px;max-width:min(600px,92vw);max-height:86vh;overflow:auto;text-align:center}
+.modal h2{margin:4px 0 10px;font:900 26px system-ui}
+.stamp{display:inline-block;margin:6px auto 14px;padding:12px 22px;border:5px solid #c62828;color:#c62828;border-radius:14px;font:900 24px system-ui;transform:rotate(-6deg);letter-spacing:1px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:10px 0 16px}
+.g div{background:#eef3fb;border-radius:16px;padding:8px 4px;font:700 13px system-ui}
+.g div b{display:block;font-size:34px}
+.g div.no{opacity:.35;filter:grayscale(1)}
+.g img{width:100%;height:64px;object-fit:cover;border-radius:10px;display:block;margin-bottom:4px}
+#credit{position:fixed;right:8px;bottom:2px;font:500 10px system-ui;opacity:.55;z-index:9;pointer-events:none;text-shadow:0 1px 2px #000}
+#loading{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:800 18px system-ui;background:rgba(0,0,0,.55);padding:14px 22px;border-radius:16px;z-index:20;display:none}
+</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js","three/addons/":"../vendor/addons/"}}</script>
+</head>
+<body>
+<div id="tl" class="bar"><button class="jdc-btn" id="bHome" aria-label="Kembali">🏠</button><button class="jdc-btn" id="bPass" aria-label="Paspor">🛂</button></div>
+<div id="tr" class="bar"><button class="jdc-btn" id="bInfo" aria-label="Cerita tempat" style="display:none">ℹ️</button><button class="jdc-btn" id="bGyro" aria-label="Gerakkan HP" style="display:none">📱</button><button class="jdc-btn" id="bMute" aria-label="Suara">🎵</button></div>
+<div id="title">🌍 Jelajah Dunia</div>
+<div id="cards"></div>
+<div id="pano-ui"><div id="found"></div></div>
+<svg id="edge" viewBox="0 0 70 70"><circle cx="35" cy="35" r="32" fill="rgba(255,213,79,.9)" stroke="#fff" stroke-width="4"/><path d="M24 35 L44 20 L44 50 Z" fill="#5d3a00" transform="rotate(180 35 35)"/></svg>
+<div id="loading">Terbang ke sana… ✈️</div>
+<div id="credit"></div>
+<div id="flash"></div><div id="fade"></div>
+<div class="modal" id="mDone"><div class="c"><div style="font-size:54px" id="dFlag"></div><h2 id="dName"></h2><div class="stamp">✓ SUDAH DIKUNJUNGI</div><p id="dFact" style="font:600 17px/1.45 system-ui;margin:0 0 16px"></p><button class="jdc-btn jdc-big" id="bBack">🌍 Kembali ke Bumi</button> <button class="jdc-btn" id="bStay" style="margin-top:10px">👀 Lihat-lihat lagi</button></div></div>
+<div class="modal" id="mPass"><div class="c"><h2>🛂 Paspor Petualang</h2><div style="font:700 15px system-ui">Tempat yang sudah dikunjungi</div><div class="g" id="pPlaces"></div><div style="font:700 15px system-ui">Foto hewan</div><div class="g" id="pAnimals"></div><button class="jdc-btn jdc-big" id="bPassX">Tutup</button></div></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
