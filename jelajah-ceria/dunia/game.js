@@ -87,8 +87,8 @@ function drawCards() {
 // ================= PANORAMA =================
 const pScene = new THREE.Scene();
 const pCam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 1000);
-const sphere = new THREE.Mesh(new THREE.SphereGeometry(500, 96, 48), new THREE.MeshBasicMaterial({ color: 0x777777 }));
-sphere.scale.x = -1; pScene.add(sphere);
+const sphGeo = new THREE.SphereGeometry(500, 96, 48); sphGeo.scale(-1, 1, 1);
+const sphere = new THREE.Mesh(sphGeo, new THREE.MeshBasicMaterial({ color: 0x777777, toneMapped: false })); pScene.add(sphere);
 const pLight = new THREE.DirectionalLight(0xffffff, 1.6); pLight.position.set(3, 6, 2); pScene.add(pLight, new THREE.HemisphereLight(0xffffff, 0x444433, 0.6));
 const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
 let lon = 0, lat = 0, fov = 70, cur = null, hidden = [], mixers = [], findT = 0, panoTex = null, gyro = null;
