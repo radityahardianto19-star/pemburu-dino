@@ -293,9 +293,9 @@ const fruits = [];
 function spawnFruit(kind, x, z) {
   const src = fruitProto[kind]; if (!src) return;
   const g = new THREE.Group(); const m = new THREE.Mesh(src.geometry, src.material); m.castShadow = true;
-  const bb = src.geometry.boundingBox, s = bb.getSize(new THREE.Vector3()), k = (kind === 'melon' ? 0.34 : 0.24) / Math.max(s.x, s.y, s.z);
+  const bb = src.geometry.boundingBox, s = bb.getSize(new THREE.Vector3()), k = (kind === 'melon' ? 0.6 : 0.44) / Math.max(s.x, s.y, s.z);
   m.scale.setScalar(k); m.position.copy(bb.getCenter(new THREE.Vector3()).multiplyScalar(-k)); g.add(m);
-  const sp = sparkle(1.3); g.add(sp);
+  const sp = sparkle(2.2); g.add(sp);
   g.position.set(x, H(x, z) + 0.45, z); scene.add(g);
   fruits.push({ g, kind, x, z, t: Math.random() * 6 });
 }
@@ -463,7 +463,7 @@ function loop() {
   if (leafSh()) leafSh().uniforms.uTime.value = time;
   if (water && water.material.uniforms && water.material.uniforms.time) water.material.uniforms.time.value += dt * 0.5; else if (water) { T.water.offset.x += dt * 0.01; T.water.offset.y += dt * 0.006; }
   // buah berputar
-  fruits.forEach(f => { f.t += dt; f.g.children[0].rotation.y += dt; f.g.position.y = H(f.x, f.z) + 0.42 + Math.sin(f.t * 2.2) * 0.07; f.g.children[1].material.opacity = 0.65 + Math.sin(f.t * 4) * 0.3; });
+  fruits.forEach(f => { f.t += dt; f.g.children[0].rotation.y += dt; f.g.position.y = H(f.x, f.z) + 0.6 + Math.sin(f.t * 2.2) * 0.1; f.g.children[1].material.opacity = 0.65 + Math.sin(f.t * 4) * 0.3; });
   // hewan
   if (animals.beo) {
     const b = animals.beo.o; if (S.friends.beo) { b.position.set(P.x + Math.cos(time * 0.9) * 3, H(P.x, P.z) + 3 + Math.sin(time * 2) * 0.4, P.z + Math.sin(time * 0.9) * 3); b.rotation.y = -time * 0.9; animals.beo.an.a.timeScale = 1; }
