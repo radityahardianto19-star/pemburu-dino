@@ -23,12 +23,10 @@ Proyek non-komersial: tidak untuk dijual dan tanpa iklan. Aset pihak ketiga teta
 milik pembuatnya dengan lisensi masing-masing.
 - Model "T-Rex - Running and Standing Loop" oleh LasquetiSpice, CC BY 4.0
   (warna diubah dan dikompres).
-- Tekstur: ambientCG (CC0); HDRI: Poly Haven (CC0).
+- Langit, tekstur, dan buah hasil pindai: ambientCG (CC0).
 - Karakter contoh dari proyek three.js: Ready Player Me (non-komersial),
   Michelle dan Soldier (Mixamo).
 - Three.js, MediaPipe, dan PeerJS dipakai sesuai lisensinya.
 
 Nama tempat dan usaha yang tampil hanya sebagai suasana kota dan bukan kerja sama resmi.
 
-
-Tekstur atap, plester, kulit pohon, seng, rumput, aspal, langit, dan buah hasil pindai: ambientCG (CC0).
