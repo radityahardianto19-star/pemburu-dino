@@ -38,6 +38,8 @@ button.alt{background:#ffffff26;color:#fff}
 #chal,#how{display:none;position:fixed;left:50%;transform:translateX(-50%);text-align:center;font-weight:800;pointer-events:none;white-space:nowrap}
 #chal{top:54px;padding:6px 20px;border-radius:18px;background:#000a;font-size:17px;color:#ffd84a}#chal span{letter-spacing:5px;font-size:22px;color:#fff}
 #how{top:38%;padding:12px 26px;border-radius:26px;background:#000b;font-size:clamp(20px,3vw,34px)}
+#levels{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:10px 12px}
+#levels button{font-size:17px;padding:10px 16px}
 </style>
 </head>
 <body>
@@ -1403,10 +1405,12 @@ const roadMotor=()=>{const m=pick(kit('motorR',5,()=>motor(true))).clone(); m.sc
 
 /* ---------- sound ---------- */
 let ac;
+let loud=null, soundOn=true;
+try{soundOn=localStorage.getItem('jagoanSuara')!=='0';}catch{}
 function beep(f,d=.1,type='square',v=.08){
   if(!ac) return; const o=ac.createOscillator(), g=ac.createGain();
   o.type=type; o.frequency.value=f; g.gain.setValueAtTime(v,ac.currentTime); g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
-  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime+d);
+  o.connect(g).connect(loud); o.start(); o.stop(ac.currentTime+d);
 }
 
 /* ---------- game state ---------- */
@@ -1415,7 +1419,7 @@ let things=[], spawnIn=0, coinIn=0, boss=null, stage=0, msgTime=0;
 let spoken='', spokenAt=0;
 function speak(text){
   const t=text.replace(/[^\p{L}\s-]/gu,' ').replace(/\s+/g,' ').trim().toLowerCase();
-  if(!t||!window.speechSynthesis||(t===spoken&&performance.now()-spokenAt<4000)) return;
+  if(!soundOn||!t||!window.speechSynthesis||(t===spoken&&performance.now()-spokenAt<4000)) return;
   spoken=t; spokenAt=performance.now();
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(t); u.lang='id-ID'; u.rate=1.25;
@@ -2060,15 +2064,14 @@ const SOUND={
   pati:{step:.46,root:220,amb:350,level:.03,crickets:true}
 };
 const SCALE=[0,2,4,7,9,12,14], TUNE=[0,2,3,4,3,2,1,-1,2,3,5,4,3,-1,1,2, 4,5,6,5,4,-1,3,2,1,2,3,1,0,-1,0,-1];
-let music=null, beat=0, nextNote=0, chirpIn=2, musicOn=true;
-try{musicOn=localStorage.getItem('lariDinoMusik')!=='0';}catch{}
+let music=null, beat=0, nextNote=0, chirpIn=2;
 function tone(f,at,d,v,type='sine',slide=0){
   const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.setValueAtTime(f,at); if(slide)o.frequency.exponentialRampToValueAtTime(slide,at+d);
   g.gain.setValueAtTime(.0001,at); g.gain.exponentialRampToValueAtTime(v,at+.012); g.gain.exponentialRampToValueAtTime(.0001,at+d);
   o.connect(g).connect(music.out); o.start(at); o.stop(at+d+.02);
 }
 function makeMusic(){
-  const out=ac.createGain(); out.gain.value=0; out.connect(ac.destination);
+  const out=ac.createGain(); out.gain.value=0; out.connect(loud);
   const buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate), data=buf.getChannelData(0); let last=0;
   for(let i=0;i<data.length;i++){last=(last+.03*(Math.random()*2-1))/1.02; data[i]=last*3.5;}
   const noiseSrc=ac.createBufferSource(); noiseSrc.buffer=buf; noiseSrc.loop=true;
@@ -2078,7 +2081,7 @@ function makeMusic(){
 }
 function tickMusic(dt){
   if(!ac) return; if(!music) makeMusic();
-  const on=musicOn&&!S.paused&&!S.lost&&!document.hidden&&(S.mode==='run'||S.mode==='boss'||S.mode==='tutor'||S.mode==='senam'), now=ac.currentTime;
+  const on=soundOn&&!S.paused&&!S.lost&&!document.hidden&&(S.mode==='run'||S.mode==='boss'||S.mode==='tutor'||S.mode==='senam'), now=ac.currentTime;
   const quiet=window.speechSynthesis?.speaking;   // make room for the spoken instructions
   music.out.gain.setTargetAtTime(on?(quiet?.45:1):0,now,.15);
   if(!on){nextNote=0; return;}
@@ -2101,8 +2104,13 @@ function tickMusic(dt){
     else if(K.crickets){for(let j=0;j<8;j++) tone(4300,now+j*.07,.035,.008); chirpIn=rand(.8,1.8);}
   }
 }
-function showMusic(){$('mute').textContent=musicOn?'🔊 Musik':'🔇 Musik';}
-$('mute').onclick=e=>{musicOn=!musicOn; try{localStorage.setItem('lariDinoMusik',musicOn?'1':'0');}catch{} showMusic(); e.target.blur();};
+function showMusic(){$('mute').textContent=soundOn?'🔊 Suara':'🔇 Suara mati';}
+$('mute').onclick=e=>{
+  soundOn=!soundOn; try{localStorage.setItem('jagoanSuara',soundOn?'1':'0');}catch{}
+  if(loud) loud.gain.setTargetAtTime(soundOn?1:0,ac.currentTime,.02);
+  if(!soundOn) window.speechSynthesis?.cancel();
+  showMusic(); e.target.blur();
+};
 showMusic();
 
 /* ---------- attacking what is in the way: things break, people step aside ---------- */
@@ -2321,7 +2329,9 @@ function tidyMenu(){
   const note=document.createElement('small'); note.textContent='Gambar kamera tidak dikirim, kecuali ke TV yang Anda sambungkan. Anak kecil ditemani orang dewasa.';
   gear.textContent='⚙ Pengaturan';
   gear.onclick=()=>{const open=more.style.display!=='flex'; more.style.display=open?'flex':'none'; gear.textContent=open?'✖ Tutup pengaturan':'⚙ Pengaturan';};
-  title.after(sum,main,gear,status,note,more);
+  const levels=more.querySelector('[data-key="level"]'); levels.id='levels'; levels.firstChild.textContent='Pilih kota: ';
+  levels.addEventListener('click',e=>{if(e.target.dataset.v&&!resumeMode&&window.__game) setTheme(LEVELS[+e.target.dataset.v]);});   // show the chosen city behind the menu
+  title.after(sum,levels,main,gear,status,note,more);
   const summary=()=>sum.textContent=`Olahraga keluarga di lima kota · ${choice.people} orang · ${choice.minutes} menit`;
   menu.addEventListener('click',summary); summary();
 }
@@ -2548,7 +2558,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape') toMenu();
 });
 addEventListener('keyup',e=>{if(e.code==='KeyB') S.block=false;});
-function audio(){ac??=new AudioContext(); ac.resume();}
+function audio(){if(!ac){ac=new AudioContext(); loud=ac.createGain(); loud.gain.value=soundOn?1:0; loud.connect(ac.destination);} ac.resume();}
 document.querySelectorAll('.pick button').forEach(btn=>btn.onclick=()=>{
   const row=btn.parentElement, key=row.dataset.key; choice[key]=btn.dataset.v;
   row.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===btn));
